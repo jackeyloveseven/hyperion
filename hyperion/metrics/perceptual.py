@@ -15,7 +15,10 @@ def _matrix_sqrt(m: np.ndarray, eps: float = 1e-6) -> np.ndarray:
     """Computes matrix square root with scipy if available, or numpy eigh."""
     try:
         from scipy import linalg
-        covmean, _ = linalg.sqrtm(m, disp=False)
+        # SciPy >= 1.16 removed the ``disp`` argument; older versions return the
+        # same ``(sqrtm, errest)`` tuple when called without it.
+        result = linalg.sqrtm(m)
+        covmean = result[0] if isinstance(result, tuple) else result
         if not np.isfinite(covmean).all():
             offset = np.eye(m.shape[0]) * eps
             covmean = linalg.sqrtm(m + offset)
@@ -130,7 +133,8 @@ def compute_frechet_distance(
 
     try:
         from scipy import linalg
-        covmean, _ = linalg.sqrtm(c1.dot(c2), disp=False)
+        result = linalg.sqrtm(c1.dot(c2))
+        covmean = result[0] if isinstance(result, tuple) else result
         if np.iscomplexobj(covmean):
             covmean = covmean.real
         covmean_tr = np.trace(covmean)

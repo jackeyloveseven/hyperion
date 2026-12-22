@@ -18,6 +18,18 @@ benchmark/
 The I2I subset follows the paper protocol. T2I excludes style `04`; add other
 prompts on top of the 39 styles as needed.
 
+## CSD weights
+
+CSD / SCH use the weights released in
+[`haofanwang/CSD_Score`](https://github.com/haofanwang/CSD_Score). From the repository root:
+
+```bash
+git clone https://github.com/haofanwang/CSD_Score.git third_party/CSD_Score
+# Download ViT-L-14.pt and checkpoint.pth into third_party/CSD_Score/models/
+# links: https://github.com/haofanwang/CSD_Score#download
+pip install git+https://github.com/openai/CLIP.git "timm==0.6.12"
+```
+
 ## Output naming
 
 The batch evaluator expects generated files named with the style/content IDs:
@@ -46,6 +58,31 @@ python scripts/eval_benchmark.py \
 ```
 
 `scripts/eval_benchmark.py --help` lists all optional metrics and flags.
+`--clip` needs `open-clip-torch` and `--dino`/`--gram` need `timm`/`torchvision`
+(already in `requirements.txt`); `--lpips` additionally needs `pip install lpips`.
+
+## T2I paper protocol (39 styles × 6 prompts)
+
+| id | prompt |
+|---|---|
+| `p0` | A cat sitting on a wooden table |
+| `p1` | A sports car on a mountain road |
+| `p2` | A field of sunflowers at sunset |
+| `p3` | A dog running in a park |
+| `p4` | A snowy mountain peak at dawn |
+| `p5` | Portrait of a young woman |
+
+Generate `outputs/<id>/sty<NN>.png` for each prompt, then score each prompt separately
+and average the rows for the full 234-pair table:
+
+```bash
+python scripts/eval_benchmark.py \
+    --set t2i \
+    --pred_dir outputs/p0 \
+    --prompt "A cat sitting on a wooden table" \
+    --clip \
+    --save_csv results/t2i_p0.csv
+```
 
 ## Notes
 

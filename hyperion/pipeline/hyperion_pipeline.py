@@ -133,10 +133,15 @@ class HyperionPipeline:
                     dtype=self.torch_dtype, device=self.device
                 )
                 return embeds, ids
-        except (ImportError, Exception):
-            pass
+        except Exception as error:
+            if hasattr(pipe, "text_encoder") or hasattr(pipe, "text_encoder_qwen3"):
+                raise RuntimeError(
+                    "Failed to encode the prompt with DiffSynth's text encoder. "
+                    "Check that text_encoder/ and tokenizer/ exist under model_root."
+                ) from error
+            # Lightweight/mock pipelines without text encoders fall through to zeros.
 
-        # Fallback embeddings for lightweight mock pipelines or environments without text_encoder
+        # Zero embeddings for mock pipelines that do not ship a text encoder.
         embeds = torch.zeros(1, 16, 4096, dtype=self.torch_dtype, device=self.device)
         ids = torch.zeros(1, 16, 3, dtype=torch.long, device=self.device)
         return embeds, ids
@@ -299,11 +304,16 @@ class HyperionPipeline:
         dit.to(device)
 
         latent_seq_len = latents.shape[1]
-        guidance_tensor = (
-            torch.tensor([config.guidance_scale], device=device, dtype=dtype)
-            if (config.guidance_scale is not None and config.guidance_scale > 1.0)
-            else None
-        )
+        # Klein 9B is guidance-distilled: the reference implementation runs it with
+        # guidance=None. Only FLUX.1 paths consume guidance_scale.
+        if getattr(self, "backbone_type", None) == "klein9b":
+            guidance_tensor = None
+        else:
+            guidance_tensor = (
+                torch.tensor([config.guidance_scale], device=device, dtype=dtype)
+                if (config.guidance_scale is not None and config.guidance_scale > 1.0)
+                else None
+            )
 
         # 6. Denoising & Optimization Loop (Algorithm 1)
         for i, t_val in enumerate(timesteps):

@@ -219,7 +219,7 @@ hyperion/
 ├── configs/                      # Canonical JSON configurations
 │   ├── tpami_t2i_default.json    # Canonical T2I settings
 │   └── tpami_i2i_default.json    # Canonical I2I settings
-├── tests/                        # Comprehensive unit test suite (54 tests)
+├── tests/                        # Comprehensive unit test suite (58 tests)
 ├── index.html                    # Academic Project Website (GitHub Pages)
 ├── pyproject.toml                # Packaging metadata
 ├── requirements.txt              # Production dependencies
@@ -251,6 +251,10 @@ DiffSynth-Studio as well:
 git clone https://github.com/modelscope/DiffSynth-Studio.git third_party/DiffSynth-Studio
 pip install -e third_party/DiffSynth-Studio
 ```
+The Klein 9B hooks support both Flux2 attention layouts shipped by DiffSynth-Studio 2.x:
+early revisions dispatch through `attn.processor`, current revisions implement attention
+directly in `forward` (single-stream uses the fused `to_qkv_mlp_proj`). No local patch to
+DiffSynth-Studio is required.
 
 The CSD metric uses the weights released in
 [`haofanwang/CSD_Score`](https://github.com/haofanwang/CSD_Score):
@@ -264,9 +268,17 @@ pip install git+https://github.com/openai/CLIP.git "timm==0.6.12"
 ### 2. Download Model Checkpoints
 Hyperion operates on frozen MM-DiT backbones (primarily **FLUX.2-Klein-9B** or **FLUX.1-dev**):
 ```bash
-# Download backbone and metric models
-python scripts/download_models.py --target all
+# black-forest-labs/FLUX.2-klein-9B is gated: authenticate and accept the license first
+hf auth login
+# https://huggingface.co/black-forest-labs/FLUX.2-klein-9B
+python scripts/download_models.py --target core
 ```
+`--target core` downloads the DiffSynth layout only (~35 GB: text encoder ~16.4 GB,
+transformer ~18.2 GB, VAE ~0.17 GB) and skips the 18 GB root single-file checkpoint.
+The pipeline keeps the backbone resident on GPU (`vram_management_enabled=False`), so a
+40 GB-class GPU is recommended. Use `--target all` only if you also want the metric
+models (DINOv2 / OpenCLIP) pre-fetched. The released generation CLIs target the Klein 9B
+backbone; FLUX.1 hooks live in `hyperion/models/flux.py` for custom pipelines.
 
 ### 3. Run Unit Tests
 Verify mathematical algorithms, metrics, attention controllers, and pipeline logic:
@@ -323,15 +335,15 @@ python scripts/evaluate_metrics.py \
 =================================================================
 
 [Evaluating output-space texture metrics]
-  * Style-Texture Match (STM)  : 0.9780 (Higher = closer texture orientation)
-  * Texture Energy             : 0.0631
-  * Orientation Coherence      : 0.4979
+  * Style-Texture Match (STM)  : 0.9799 (Higher = closer texture orientation)
+  * Texture Energy             : 0.0630
+  * Orientation Coherence      : 0.4976
 
 =================================================================
  Evaluation Summary:
-  STM                       : 0.9780
-  Texture_Energy            : 0.0631
-  Orientation_Coherence     : 0.4979
+  STM                       : 0.9799
+  Texture_Energy            : 0.0630
+  Orientation_Coherence     : 0.4976
 =================================================================
 ```
 
@@ -408,6 +420,9 @@ Canonical hyperparameters from **Table 10** in the TPAMI publication:
 | LRS Schedule $\gamma^{(\ell)}$ | $0.70 \to 0.50$ | $0.70 \to 0.50$ | Depth-dependent layout attenuation |
 | AdaIN Warm-Start $\alpha_w$ | 0.50 | 0.30 | Per-step statistics pre-alignment |
 | Terminal 1-D Correction | Enabled | Enabled | Global per-channel color alignment |
+
+> **Guidance:** Klein 9B is guidance-distilled and is run with `guidance=None`; the 3.5
+> setting applies to the FLUX.1-dev / FLUX.1-Kontext-dev paths, not to the Klein 9B benchmark.
 
 ---
 

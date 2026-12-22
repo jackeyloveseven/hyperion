@@ -1,5 +1,7 @@
 torch>=2.0.0
 torchvision>=0.15.0
+huggingface_hub[cli]>=0.23.0
+diffusers>=0.30.0
 numpy>=1.22.0
 Pillow>=9.0.0
 scipy>=1.9.0
