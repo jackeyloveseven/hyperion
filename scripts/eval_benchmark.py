@@ -108,6 +108,9 @@ def parse_args() -> argparse.Namespace:
                         help="Computation device (default: cuda, falls back to cpu)")
     parser.add_argument("--csd_weights", type=str, default=None,
                         help="Path to the CSD-CLIP checkpoint (enables CSD and SCH)")
+    parser.add_argument("--csd_repo", type=str, default=None,
+                        help="Path to a haofanwang/CSD_Score checkout; loads its "
+                             "models/checkpoint.pth and models/ViT-L-14.pt")
     parser.add_argument("--clip", action="store_true",
                         help="Enable CLIP-T / CLIP-I (requires open_clip_torch)")
     parser.add_argument("--lpips", action="store_true",
@@ -251,11 +254,21 @@ def main() -> None:
             print(f"[skip] CLIP metrics disabled: {error}")
 
     csd_model = None
-    if args.csd_weights:
+    csd_checkpoint = args.csd_weights
+    if args.csd_repo and not csd_checkpoint:
+        csd_checkpoint = str(Path(args.csd_repo) / "models" / "checkpoint.pth")
+    if csd_checkpoint:
         try:
-            from hyperion.metrics.csd import load_csd_model
+            if args.csd_repo:
+                from hyperion.metrics.csd import load_csd_from_repo
 
-            csd_model = load_csd_model(args.csd_weights, device=device)
+                csd_model = load_csd_from_repo(
+                    args.csd_repo, csd_checkpoint, device=device
+                )
+            else:
+                from hyperion.metrics.csd import load_csd_model
+
+                csd_model = load_csd_model(csd_checkpoint, device=device)
             print("[setup] CSD model loaded")
         except Exception as error:  # noqa: BLE001 - optional dependency
             print(f"[skip] CSD metrics disabled: {error}")

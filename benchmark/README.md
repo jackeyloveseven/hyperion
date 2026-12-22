@@ -36,11 +36,11 @@ python scripts/eval_benchmark.py \
     --pred_dir outputs/i2i \
     --save_csv results/i2i_benchmark.csv
 
-# I2I with CSD + CLIP + SCH
+# I2I with CSD + CLIP + SCH (weights from https://github.com/haofanwang/CSD_Score)
 python scripts/eval_benchmark.py \
     --set i2i \
     --pred_dir outputs/i2i \
-    --csd_weights /path/to/csd_checkpoint.pth \
+    --csd_repo third_party/CSD_Score \
     --clip \
     --save_csv results/i2i_benchmark_full.csv
 ```
@@ -51,6 +51,9 @@ python scripts/eval_benchmark.py \
 
 - `sty/manifest.json` records the style ID, category, and a short description
   for each style reference.
+- CSD weights (``ViT-L-14.pt`` and ``checkpoint.pth``) come from
+  [`haofanwang/CSD_Score`](https://github.com/haofanwang/CSD_Score) and are loaded with
+  ``--csd_repo third_party/CSD_Score``.
 - Keep the original filenames when reporting numbers: the paper's tables and
   the evaluator both key on these IDs.
 - Images are provided for reproducibility of the reported benchmark. Check the

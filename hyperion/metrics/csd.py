@@ -6,6 +6,8 @@ used as the primary quantitative style fidelity metric in:
 "Bridging the Training Gap with Hyperion: A Training-Free Style Transfer Method on Diffusion Transformers" (IEEE TPAMI)
 """
 
+import importlib.util
+from pathlib import Path
 from typing import Any, Optional, Union
 from PIL import Image
 import torch
@@ -71,6 +73,62 @@ def load_csd_model(
         f"Unsupported CSD checkpoint structure ({type(ck)}). "
         "Expected torch.nn.Module or dict containing 'model'."
     )
+
+
+def load_csd_from_repo(
+    repo_dir: Union[str, Path],
+    checkpoint_path: Optional[Union[str, Path]] = None,
+    clip_weights: Optional[Union[str, Path]] = None,
+    device: str = "cuda",
+) -> torch.nn.Module:
+    """
+    Loads the CSD-CLIP checkpoint released at https://github.com/haofanwang/CSD_Score.
+
+    The released checkpoint stores ``{"model_state_dict": ...}`` instead of a ready
+    ``torch.nn.Module``, so the repository's ``CSD_CLIP`` definition is imported from
+    its own ``model.py``. Download ``ViT-L-14.pt`` and ``checkpoint.pth`` into
+    ``<repo_dir>/models/`` as described in that repository's README.
+
+    Args:
+        repo_dir: Checkout of haofanwang/CSD_Score.
+        checkpoint_path: Path to ``checkpoint.pth``
+            (default: ``<repo_dir>/models/checkpoint.pth``).
+        clip_weights: Path to ``ViT-L-14.pt``
+            (default: ``<repo_dir>/models/ViT-L-14.pt``).
+        device: Device for the returned model.
+
+    Returns:
+        CSD_CLIP model in eval mode on ``device``.
+    """
+    repo = Path(repo_dir)
+    model_file = repo / "model.py"
+    if not model_file.exists():
+        raise FileNotFoundError(f"CSD_Score model.py not found under {repo}")
+
+    checkpoint = Path(checkpoint_path) if checkpoint_path else repo / "models" / "checkpoint.pth"
+    weights = Path(clip_weights) if clip_weights else repo / "models" / "ViT-L-14.pt"
+    if not checkpoint.exists():
+        raise FileNotFoundError(f"CSD checkpoint not found: {checkpoint}")
+    if not weights.exists():
+        raise FileNotFoundError(f"CLIP ViT-L-14 weights not found: {weights}")
+
+    spec = importlib.util.spec_from_file_location("hyperion_csd_score_model", model_file)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot import CSD_Score model from {model_file}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    checkpoint_data = torch.load(str(checkpoint), map_location="cpu", weights_only=False)
+    if isinstance(checkpoint_data, dict) and isinstance(checkpoint_data.get("model"), torch.nn.Module):
+        return checkpoint_data["model"].to(device).eval()
+
+    model = module.CSD_CLIP("vit_large", "default", model_path=str(weights))
+    if isinstance(checkpoint_data, dict) and "model_state_dict" in checkpoint_data:
+        state_dict = module.convert_state_dict(checkpoint_data["model_state_dict"])
+    else:
+        state_dict = module.convert_state_dict(checkpoint_data)
+    model.load_state_dict(state_dict, strict=False)
+    return model.to(device).eval()
 
 
 

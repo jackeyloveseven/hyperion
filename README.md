@@ -54,6 +54,7 @@
   - [1. Text-to-Image (T2I) Style Transfer](#1-text-to-image-t2i-style-transfer)
   - [2. Image-to-Image (I2I) Style Transfer](#2-image-to-image-i2i-style-transfer)
   - [3. Quantitative Metrics Evaluation](#3-quantitative-metrics-evaluation)
+  - [4. Benchmark Batch Evaluation](#4-benchmark-batch-evaluation)
 - [Python API Usage](#-python-api-usage)
 - [Hyperparameters & Reproducibility](#-hyperparameters--reproducibility)
 - [BibTeX Citation](#-bibtex-citation)
@@ -251,6 +252,15 @@ git clone https://github.com/modelscope/DiffSynth-Studio.git third_party/DiffSyn
 pip install -e third_party/DiffSynth-Studio
 ```
 
+The CSD metric uses the weights released in
+[`haofanwang/CSD_Score`](https://github.com/haofanwang/CSD_Score):
+```bash
+git clone https://github.com/haofanwang/CSD_Score.git third_party/CSD_Score
+# Download ViT-L-14.pt and checkpoint.pth into third_party/CSD_Score/models/
+# (links: https://github.com/haofanwang/CSD_Score#download)
+pip install git+https://github.com/openai/CLIP.git "timm==0.6.12"
+```
+
 ### 2. Download Model Checkpoints
 Hyperion operates on frozen MM-DiT backbones (primarily **FLUX.2-Klein-9B** or **FLUX.1-dev**):
 ```bash
@@ -302,6 +312,7 @@ python scripts/evaluate_metrics.py \
     --style assets/style_example.png \
     --content assets/content_example.png \
     --prompt "A panda eat bamboo" \
+    --csd_repo third_party/CSD_Score \
     --save_csv results.csv
 ```
 
@@ -332,11 +343,12 @@ The released test set lives in `benchmark/` (40 style references + 20 content re
 python scripts/eval_benchmark.py \
     --set i2i \
     --pred_dir outputs/i2i \
+    --csd_repo third_party/CSD_Score \
     --clip \
     --save_csv results/i2i_benchmark.csv
 ```
 The own metrics (STM, Texture Energy, Orientation Coherence) need no extra weights; add
-`--csd_weights` / `--clip` / `--lpips` / `--dino` / `--gram` for the optional ones.
+`--csd_repo` / `--clip` / `--lpips` / `--dino` / `--gram` for the optional ones.
 Details, splits and naming conventions: [`benchmark/README.md`](benchmark/README.md).
 
 ---

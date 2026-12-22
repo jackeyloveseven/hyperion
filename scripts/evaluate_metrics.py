@@ -44,6 +44,9 @@ def parse_args():
     parser.add_argument("--content", type=str, default=None, help="Path to content image (for I2I metrics)")
     parser.add_argument("--prompt", type=str, default=None, help="Text prompt (for CLIP-T)")
     parser.add_argument("--csd_weights", type=str, default=None, help="Path to CSD-CLIP checkpoint")
+    parser.add_argument("--csd_repo", type=str, default=None,
+                        help="Path to a haofanwang/CSD_Score checkout; loads its "
+                             "models/checkpoint.pth and models/ViT-L-14.pt")
     parser.add_argument("--eval_dino", action="store_true", help="Evaluate DINO-style similarity and DINO layout leakage")
     parser.add_argument("--eval_gram", action="store_true", help="Evaluate VGG-19 Gram matrix distance")
     parser.add_argument("--device", type=str, default="cuda", help="Computation device")
@@ -102,15 +105,27 @@ def main():
         print(f"  (Skipping CLIP metrics: {e})")
 
     # 3. CSD & SCH (if CSD model weights provided)
-    if args.csd_weights:
-        csd_path = Path(args.csd_weights)
+    csd_checkpoint = args.csd_weights
+    if args.csd_repo and not csd_checkpoint:
+        csd_checkpoint = str(Path(args.csd_repo) / "models" / "checkpoint.pth")
+    if csd_checkpoint:
+        csd_path = Path(csd_checkpoint)
         if csd_path.exists():
             try:
                 import torch
-                from hyperion.metrics.csd import compute_csd_similarity, load_csd_model
+                from hyperion.metrics.csd import compute_csd_similarity
 
                 print("\n[Evaluating CSD metric]")
-                csd_model = load_csd_model(csd_path, device=args.device)
+                if args.csd_repo:
+                    from hyperion.metrics.csd import load_csd_from_repo
+
+                    csd_model = load_csd_from_repo(
+                        args.csd_repo, csd_path, device=args.device
+                    )
+                else:
+                    from hyperion.metrics.csd import load_csd_model
+
+                    csd_model = load_csd_model(csd_path, device=args.device)
 
                 csd = compute_csd_similarity(csd_model, args.output, args.style, device=args.device)
                 results["CSD"] = round(csd, 4)
