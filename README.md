@@ -250,9 +250,6 @@ DiffSynth-Studio as well:
 git clone https://github.com/modelscope/DiffSynth-Studio.git third_party/DiffSynth-Studio
 pip install -e third_party/DiffSynth-Studio
 ```
-The paper experiments ran against a Flux2-capable DiffSynth-Studio revision, but this
-repository does not pin its commit. Record `git -C third_party/DiffSynth-Studio rev-parse HEAD`
-if you need bit-exact reproduction.
 
 ### 2. Download Model Checkpoints
 Hyperion operates on frozen MM-DiT backbones (primarily **FLUX.2-Klein-9B** or **FLUX.1-dev**):
