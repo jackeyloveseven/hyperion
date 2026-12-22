@@ -207,11 +207,13 @@ hyperion/
 │       ├── perceptual.py         # DINO-style, Gram distance, ArtFID
 │       ├── csd.py                # Contrastive Style Descriptor wrapper
 │       └── clip_eval.py          # CLIP-T & CLIP-I alignment
+├── benchmark/                    # Released test set (40 styles + 20 contents)
 ├── images/                       # High-resolution benchmark & paper figures
 ├── scripts/                      # CLI entrypoints
 │   ├── generate_t2i.py           # Standalone T2I generation
 │   ├── generate_i2i.py           # Standalone I2I generation
 │   ├── evaluate_metrics.py       # Comprehensive metric evaluation runner
+│   ├── eval_benchmark.py         # Batch benchmark runner (one CSV per split)
 │   └── download_models.py        # Model download assistant
 ├── configs/                      # Canonical JSON configurations
 │   ├── tpami_t2i_default.json    # Canonical T2I settings
@@ -241,6 +243,16 @@ source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
 ```
+
+The Klein 9B pipeline imports DiffSynth-Studio's Flux2 modules directly, so install
+DiffSynth-Studio as well:
+```bash
+git clone https://github.com/modelscope/DiffSynth-Studio.git third_party/DiffSynth-Studio
+pip install -e third_party/DiffSynth-Studio
+```
+The paper experiments ran against a Flux2-capable DiffSynth-Studio revision, but this
+repository does not pin its commit. Record `git -C third_party/DiffSynth-Studio rev-parse HEAD`
+if you need bit-exact reproduction.
 
 ### 2. Download Model Checkpoints
 Hyperion operates on frozen MM-DiT backbones (primarily **FLUX.2-Klein-9B** or **FLUX.1-dev**):
@@ -277,9 +289,13 @@ python scripts/generate_i2i.py \
     --style assets/style_example.png \
     --prompt "masterpiece" \
     --output outputs/i2i_stylized.png \
+    --config configs/tpami_i2i_default.json \
     --steps 25 \
     --seed 43
 ```
+`configs/tpami_i2i_default.json` (equivalently `HyperionConfig.i2i_default()`) is the paper
+I2I setting: 512×512, 25 steps, seed 43, `start_time=870`, SLT pre-alignment plus 2 Adam
+iterations (`mode="hybrid"`), prompt `"masterpiece"`.
 
 ### 3. Quantitative Metrics Evaluation
 Evaluate your generated image (or our pre-packaged stylized sample `assets/output_example.png`) with Hyperion's principled metric suite:
@@ -310,6 +326,21 @@ python scripts/evaluate_metrics.py \
   Orientation_Coherence     : 0.4979
 =================================================================
 ```
+
+### 4. Benchmark Batch Evaluation
+The released test set lives in `benchmark/` (40 style references + 20 content references).
+`scripts/eval_benchmark.py` scores a whole split in one pass and writes a per-pair CSV:
+```bash
+# I2I: 8 styles x 5 contents = 40 pairs, files named cnt00_sty27.png
+python scripts/eval_benchmark.py \
+    --set i2i \
+    --pred_dir outputs/i2i \
+    --clip \
+    --save_csv results/i2i_benchmark.csv
+```
+The own metrics (STM, Texture Energy, Orientation Coherence) need no extra weights; add
+`--csd_weights` / `--clip` / `--lpips` / `--dino` / `--gram` for the optional ones.
+Details, splits and naming conventions: [`benchmark/README.md`](benchmark/README.md).
 
 ---
 

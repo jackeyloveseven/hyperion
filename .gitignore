@@ -10,8 +10,9 @@ venv/
 env/
 ENV/
 
-# Model checkpoints & weights (DO NOT COMMIT LARGE WEIGHTS)
-models/
+# Model checkpoints & weights at repo root (DO NOT COMMIT LARGE WEIGHTS).
+# Keep the leading slash: without it, the source package hyperion/models/ is ignored too.
+/models/
 checkpoints/
 *.pt
 *.pth
@@ -24,8 +25,9 @@ d_grand/
 outputs/
 results/
 data/
-sty/
-cnt/
+# Root-level source data only; benchmark/sty and benchmark/cnt are released test sets.
+/sty/
+/cnt/
 *.png
 *.jpg
 *.jpeg
@@ -34,6 +36,8 @@ cnt/
 *.bmp
 !images/*
 !assets/*
+!benchmark/sty/*.png
+!benchmark/cnt/*.png
 
 # Logs & temporary files
 *.log
@@ -43,6 +47,7 @@ logs/
 htmlcov/
 tmp/
 temp/
+backups/
 
 # IDE & OS files
 .vscode/
