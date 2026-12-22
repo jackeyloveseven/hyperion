@@ -244,6 +244,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
 ```
+`requirements.txt` is the full install (generation + benchmark evaluation). For generation
+only, `pip install -e .` installs the core subset declared in `pyproject.toml`.
 
 The Klein 9B pipeline imports DiffSynth-Studio's Flux2 modules directly, so install
 DiffSynth-Studio as well:

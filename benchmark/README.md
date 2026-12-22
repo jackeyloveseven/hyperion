@@ -59,7 +59,7 @@ python scripts/eval_benchmark.py \
 
 `scripts/eval_benchmark.py --help` lists all optional metrics and flags.
 `--clip` needs `open-clip-torch` and `--dino`/`--gram` need `timm`/`torchvision`
-(already in `requirements.txt`); `--lpips` additionally needs `pip install lpips`.
+(already in `requirements.txt`); `--lpips` needs `lpips` (also in `requirements.txt`).
 
 ## T2I paper protocol (39 styles × 6 prompts)
 

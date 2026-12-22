@@ -1,10 +1,32 @@
+# Hyperion requirements
+# =====================
+# Full install for generation + benchmark evaluation:
+#   pip install -r requirements.txt
+#
+# For generation only, `pip install -e .` installs the core subset declared in
+# pyproject.toml. Install torch/torchvision with the CUDA wheel matching your
+# driver first if the default build is not suitable.
+#
+# DiffSynth-Studio is not a PyPI pin here: install it from source as shown in
+# README "Installation". hyperion/models/klein9b.py supports both Flux2 layouts
+# shipped by DiffSynth-Studio 2.x (early processor-based and current forward-based).
+
+# --- Core runtime: Klein 9B generation, metrics, weight downloading ---
 torch>=2.0.0
 torchvision>=0.15.0
-huggingface_hub[cli]>=0.23.0
-diffusers>=0.30.0
 numpy>=1.22.0
 Pillow>=9.0.0
 scipy>=1.9.0
 tqdm>=4.64.0
+huggingface_hub[cli]>=0.23.0
+
+# --- FLUX.1-dev / FLUX.1-Kontext hooks (hyperion/models/flux.py) ---
+# Not needed by the released Klein 9B CLIs.
+diffusers>=0.30.0
+
+# --- Benchmark metrics: CLIP-T/I, DINO leakage, VGG-19 Gram ---
 timm>=0.9.0
 open-clip-torch>=2.20.0
+
+# --- Optional metric: LPIPS (scripts/eval_benchmark.py --lpips) ---
+lpips>=0.1.4
